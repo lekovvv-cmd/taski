@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:13
+    restart: unless-stopped
     env_file: .env
     volumes:
       - pg_data:/var/lib/postgresql/data
@@ -10,6 +11,7 @@ services:
       retries: 10
   backend:
     image: ${DOCKERHUB_USERNAME}/taski_backend:latest
+    restart: unless-stopped
     env_file: .env
     depends_on:
       db:
@@ -24,6 +26,7 @@ services:
     command: sh -c "cp -r /app/build/. /static/"
   gateway:
     image: ${DOCKERHUB_USERNAME}/taski_gateway:latest
+    restart: unless-stopped
     depends_on:
       - backend
       - frontend
