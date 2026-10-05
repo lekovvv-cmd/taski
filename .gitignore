@@ -129,3 +129,9 @@ dmypy.json
 .pyre/
 
 /node_modules
+backend/wheelhouse/
+backend/Dockerfile.local
+backend/Dockerfile.local.dockerignore
+frontend/Dockerfile.local
+frontend/Dockerfile.local.dockerignore
+docker-compose.local.yml
