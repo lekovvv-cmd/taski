@@ -1,0 +1,39 @@
+name: Seshat monitoring contracts
+
+on:
+  push:
+    branches: [seshat/monitoring-contracts]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch the reviewed Seshat CLI, incident expectations and transition
+        uses: actions/checkout@v6
+        with:
+          repository: lekovvv-cmd/seshat
+          ref: 8ddabacfc07749c8c29e12adb2a0b826a9c2cdd4
+          path: seshat
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: seshat/seshat-core-go/go.mod
+          cache: false
+      - name: Build verifier from pinned source
+        working-directory: seshat/seshat-core-go
+        run: go build -o ../bin/seshat ./cmd/seshat
+      - name: Build and test the proposed backend locally
+        run: |
+          docker build --tag taski-contract:local backend
+          docker run --rm --network none taski-contract:local python manage.py test api
+      - name: Verify the token fix and detect deliberately lost 404s
+        run: python3 seshat/tools/taski/pilot.py --fixed-image taski-contract:local
