@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: lekovvv-cmd/seshat
-          ref: 8ddabacfc07749c8c29e12adb2a0b826a9c2cdd4
+          ref: ae79ec2ce3585ebdd7d9eae1104e3d613a5cfccb
           path: seshat
           persist-credentials: false
       - uses: actions/setup-go@v6
@@ -36,4 +36,16 @@ jobs:
           docker build --tag taski-contract:local backend
           docker run --rm --network none taski-contract:local python manage.py test api
       - name: Verify the token fix and detect deliberately lost 404s
-        run: python3 seshat/tools/taski/pilot.py --fixed-image taski-contract:local
+        run: python3 seshat/tools/taski/pilot.py --fixed-image taski-contract:local --record-fixed records
+      - name: Summarize the proposed backend against the reviewed expectations
+        id: monitoring
+        uses: lekovvv-cmd/seshat@ae79ec2ce3585ebdd7d9eae1104e3d613a5cfccb
+        with:
+          schema: seshat/examples/taski/events.yaml
+          incidents: seshat/examples/taski/incidents
+          candidate: records/baseline
+          contract: seshat/examples/taski/token-fix.json
+      - name: Check that the summary records the approved fix
+        env:
+          REPORT: ${{ steps.monitoring.outputs.report }}
+        run: jq -e '.passed and (.scenarios == 13) and ([.approved[].id] == ["token-lookup-error"])' "$REPORT"
